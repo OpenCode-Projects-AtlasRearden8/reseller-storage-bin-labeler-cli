@@ -1,0 +1,1 @@
+"""BinLabeler - CLI for labeling storage bins with QR codes."""

@@ -1,0 +1,12 @@
+LICENSE
+pyproject.toml
+src/binlabeler/__init__.py
+src/binlabeler/__main__.py
+src/binlabeler/cli.py
+src/binlabeler.egg-info/PKG-INFO
+src/binlabeler.egg-info/SOURCES.txt
+src/binlabeler.egg-info/dependency_links.txt
+src/binlabeler.egg-info/entry_points.txt
+src/binlabeler.egg-info/requires.txt
+src/binlabeler.egg-info/top_level.txt
+tests/test_cli.py

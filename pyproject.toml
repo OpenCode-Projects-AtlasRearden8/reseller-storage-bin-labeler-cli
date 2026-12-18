@@ -1,0 +1,20 @@
+[project]
+name = "binlabeler"
+version = "0.1.0"
+description = "CLI for labeling storage bins with QR codes, tracking contents, and generating inventory reports for resellers"
+requires-python = ">=3.8"
+dependencies = [
+    "click>=8.0",
+    "qrcode[pil]>=7.3",
+    "Pillow>=9.0",
+    "openai>=1.0",
+    "pyzbar>=0.1",
+    "requests>=2.31",
+]
+
+[project.scripts]
+binlabeler = "binlabeler.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["binlabeler*"]
