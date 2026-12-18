@@ -6,6 +6,36 @@ import requests
 from pathlib import Path
 
 
+def decode_qr_from_image(image_path: Path) -> str | None:
+    """Decode QR code from image file. Returns decoded data or None if failed."""
+    try:
+        from pyzbar.pyzbar import decode
+        from PIL import Image
+    except ImportError:
+        return None
+
+    try:
+        img = Image.open(image_path)
+        results = decode(img)
+        if results:
+            return results[0].data.decode("utf-8")
+    except Exception:
+        pass
+    return None
+
+
+def parse_bin_qr(qr_data: str) -> tuple[str, list[str]] | None:
+    """Parse QR data in format 'BIN:bin_id:contents' into (bin_id, contents_list)."""
+    if not qr_data.startswith("BIN:"):
+        return None
+    parts = qr_data.split(":", 2)
+    if len(parts) != 3:
+        return None
+    bin_id = parts[1]
+    contents = [c.strip() for c in parts[2].split(",")]
+    return bin_id, contents
+
+
 @click.group()
 def cli():
     """BinLabeler - Label storage bins with QR codes, track contents, generate inventory reports."""
@@ -37,18 +67,38 @@ def label(bin_id, contents, output_dir):
 
 @cli.command()
 @click.option("--input-dir", type=Path, default=Path("."), help="Directory containing bin folders")
-def scan(input_dir):
+@click.option("--from-qr", is_flag=True, help="Scan QR codes from label PNGs instead of manifests")
+def scan(input_dir, from_qr):
     """Scan bin QR codes and report contents."""
     from pathlib import Path
     import json
 
-    for bin_folder in sorted(input_dir.glob("bin_*")):
-        manifest_path = bin_folder / "manifest.json"
-        if manifest_path.exists():
-            manifest = json.loads(manifest_path.read_text())
-            click.echo(f"Bin {manifest['bin_id']}: {', '.join(manifest['contents'])}")
-        else:
-            click.echo(f"Bin {bin_folder.name}: no manifest found")
+    if from_qr:
+        # Scan QR codes from label PNGs
+        for bin_folder in sorted(input_dir.glob("bin_*")):
+            label_files = list(bin_folder.glob("label_*.png"))
+            if not label_files:
+                click.echo(f"Bin {bin_folder.name}: no label PNG found")
+                continue
+            qr_data = decode_qr_from_image(label_files[0])
+            if qr_data:
+                parsed = parse_bin_qr(qr_data)
+                if parsed:
+                    bin_id, contents = parsed
+                    click.echo(f"Bin {bin_id}: {', '.join(contents)}")
+                else:
+                    click.echo(f"Bin {bin_folder.name}: QR format not recognized")
+            else:
+                click.echo(f"Bin {bin_folder.name}: could not decode QR")
+    else:
+        # Read from manifests (default)
+        for bin_folder in sorted(input_dir.glob("bin_*")):
+            manifest_path = bin_folder / "manifest.json"
+            if manifest_path.exists():
+                manifest = json.loads(manifest_path.read_text())
+                click.echo(f"Bin {manifest['bin_id']}: {', '.join(manifest['contents'])}")
+            else:
+                click.echo(f"Bin {bin_folder.name}: no manifest found")
 
 
 @cli.command()
